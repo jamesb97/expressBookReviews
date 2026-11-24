@@ -19,15 +19,31 @@ app.use(
 
 app.use("/customer/auth/*", function auth(req, res, next) {
   //Write the authenication mechanism here
-  const token = req.session.authorization["accessToken"];
-  if (token) {
+  // const token = req.session.authorization["accessToken"];
+  // Check if user is logged in and has valid access token
+  if (req.session.authorization) {
+    let token = req.session.authorization["accessToken"];
+
+    // Verify JWT token
     jwt.verify(token, "access", (err, user) => {
       if (!err) {
         req.user = user;
-        next();
+        next(); // Proceed to the next middleware
+      } else {
+        return res.status(403).json({ message: "User not authenticated" });
       }
     });
+  } else {
+    return res.status(403).json({ message: "User not logged in" });
   }
+  //   if (token) {
+  //     jwt.verify(token, "access", (err, user) => {
+  //       if (!err) {
+  //         req.user = user;
+  //         next();
+  //       }
+  //     });
+  //   }
 });
 
 const PORT = 5000;
