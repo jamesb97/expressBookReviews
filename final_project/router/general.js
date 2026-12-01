@@ -42,13 +42,20 @@ public_users.get("/isbn/:isbn", function (req, res) {
 
 // Get book details based on author
 public_users.get("/author/:author", function (req, res) {
-  //Write your code here
   const { author } = req.params;
-  const books = books.filter((book) => book.author === author);
-  if (books.length === 0) {
+  const matchingBooks = {};
+
+  Object.keys(books).forEach((isbn) => {
+    if (books[isbn].author === author) {
+      matchingBooks[isbn] = books[isbn];
+    }
+  });
+
+  if (Object.keys(matchingBooks).length === 0) {
     return res.status(404).json({ message: "No books found" });
   }
-  return res.status(200).json(books);
+
+  return res.status(200).json(matchingBooks);
 });
 
 // Get all books based on title
