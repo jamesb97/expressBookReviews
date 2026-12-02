@@ -24,33 +24,45 @@ const authenticatedUser = (username, password) => {
 
 //only registered users can login
 regd_users.post("/login", (req, res) => {
-  //Write your code here
   const { username, password } = req.body;
+
   if (!username || !password) {
     return res
       .status(400)
       .json({ message: "Username and password are required" });
   }
-  if (!isValid(username)) {
-    return res.status(400).json({ message: "Username is already taken" });
+
+  if (!authenticatedUser(username, password)) {
+    return res.status(401).json({ message: "Invalid username or password" });
   }
-  users.push({ username, password });
-  return res.status(200).json({ message: "User registered successfully" });
+
+  const accessToken = jwt.sign({ data: username }, "access", {
+    expiresIn: 60 * 60,
+  });
+  req.session.authorization = { accessToken, username };
+
+  return res.status(200).json({ message: "User successfully logged in" });
 });
 
-// Add a book review
+// Add or modify a book review. The review text arrives as ?review=
+// and is stored under the username saved in the session.
 regd_users.put("/auth/review/:isbn", (req, res) => {
-  //Write your code here
   const { isbn } = req.params;
-  const { review } = req.body;
+  const review = req.query.review;
+  const username = req.session.authorization && req.session.authorization.username;
+  const book = books[isbn];
+
   if (!review) {
     return res.status(400).json({ message: "Review is required" });
   }
-  const book = books.find((book) => book.isbn === isbn);
+  if (!username) {
+    return res.status(403).json({ message: "User not logged in" });
+  }
   if (!book) {
     return res.status(404).json({ message: "Book not found" });
   }
-  book.reviews.push({ username, review });
+
+  book.reviews[username] = review;
   return res.status(200).json({ message: "Review added successfully" });
 });
 
